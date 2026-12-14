@@ -1,0 +1,46 @@
+# systemd unit for the deploy webhook + dashboard.
+#
+# Install (on the server, as a sudo user):
+#   sudo cp /var/www/html/deploy-mes/webhook/deploy/webhook.service /etc/systemd/system/webhook.service
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now webhook
+#   journalctl -u webhook -f          # live log
+#
+# Before installing, check the two values marked CHECK below.
+
+[Unit]
+Description=Bitbucket deploy webhook and dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as the deploy user, never as root: dashboard admins can run commands as this user.
+User=builder
+Group=builder
+WorkingDirectory=/var/www/html/deploy-mes/webhook
+
+# CHECK: full path of node for the builder user. Find it with: sudo -iu builder which node
+ExecStart=/usr/bin/node --max-old-space-size=192 index.js
+
+# CHECK: deploy scripts inherit this PATH. Add the folders of node, npm, pm2, git
+# for the builder user (e.g. ~/.nvm/versions/node/vXX/bin if node came from nvm).
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+Environment=NODE_ENV=production
+
+# The app stops running deploys and saves its state on SIGTERM.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# Only signal the app itself; it stops running deploys on its own.
+# "process" also keeps alive daemons a deploy started (e.g. the pm2 daemon on its
+# first "pm2 start"), which the default mode would kill on every webhook restart.
+KillMode=process
+
+Restart=always
+RestartSec=3
+
+# Keep .env, data/ and logs private to the builder user.
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

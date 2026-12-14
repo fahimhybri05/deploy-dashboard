@@ -1,0 +1,5 @@
+{
+  "watch": ["*.js"],
+  "ignore": ["data/*", "public/*", ".backup/*", "node_modules/*", "*.json", "webhook.log*"],
+  "signal": "SIGTERM"
+}

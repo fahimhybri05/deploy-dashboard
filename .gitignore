@@ -1,0 +1,7 @@
+node_modules/
+.env
+webhook.log
+deploy-history.json
+data/
+.backup/
+webhook.log.1
